@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #eee;
+    background: #000;
+    overflow: hidden;
+  }
+
+  #net { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+
+  /* click to enter */
+  #enter {
+    position: fixed; inset: 0; z-index: 10;
+    background: #000;
+    border: 0; width: 100%;
+    display: grid; place-items: center;
+    cursor: pointer; color: #bbb;
+    font: 600 16px "Nunito", system-ui, sans-serif;
+    transition: opacity .6s ease, visibility .6s;
+  }
+  #enter.hide { opacity: 0; visibility: hidden; }
+  #enter i { font-style: normal; animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #enter:focus-visible { outline: 1px dashed #888; outline-offset: -12px; }
+
+  main {
+    position: relative; z-index: 1;
+    height: 100%;
+    display: grid; place-items: center;
+    padding: 20px;
+  }
+
+  /* glass */
+  .card {
+    width: min(400px, 100%);
+    padding: 26px 26px 24px;
+    border-radius: 22px;
+    background: rgba(255,255,255,.055);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(255,255,255,.16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 14px 40px rgba(0,0,0,.55);
+    opacity: 0;
+    transition: opacity .7s ease .2s;
+  }
+  body.entered .card { opacity: 1; }
+
+  .head { display: flex; align-items: center; gap: 16px; }
+  .pfp {
+    width: 76px; height: 76px; flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255,255,255,.4);
+    background: #111;
+  }
+  h1 { font: 800 32px "Nunito", system-ui, sans-serif; }
+
+  .bio {
+    margin-top: 20px;
+    font-size: 15px;
+    line-height: 1.8;
+    color: #aaa;
+  }
+  .bio a { color: #ddd; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
+  .bio a:hover, .bio a:focus-visible { text-decoration-color: #fff; color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #enter i { animation: none; }
+    .card, #enter { transition-duration: .01s; transition-delay: 0s; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="net" aria-hidden="true"></canvas>
+
+  <button id="enter" type="button" aria-label="Click to enter">click to enter<i>_</i></button>
+
+  <main>
+    <section class="card">
+      <div class="head">
+        <img class="pfp" src="bob_.jpg" alt="night's profile picture">
+        <h1>night</h1>
+      </div>
+      <p class="bio">
+        13 │ male<br>
+        love coding, music &amp; games<br>
+        <a href="https://tiktok.com/@mydeerestlovr" target="_blank" rel="noopener noreferrer">tiktok.com/@mydeerestlovr</a>
+      </p>
+    </section>
+  </main>
+
+  <audio id="music" src="mod.mp3" loop preload="auto"></audio>
+
+  <script>
+    const enter = document.getElementById('enter');
+    const music = document.getElementById('music');
+    enter.addEventListener('click', () => {
+      music.volume = 0.6;
+      music.play().catch(() => {});
+      enter.classList.add('hide');
+      document.body.classList.add('entered');
+    });
+
+    // dots + lines, lines reach to the cursor
+    const cv = document.getElementById('net');
+    const ctx = cv.getContext('2d');
+    const mouse = { x: -9999, y: -9999 };
+    const LINK = 150, NODE_LINK = 100;
+    let w, h, dpr, dots = [];
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = innerWidth; h = innerHeight;
+      cv.width = w * dpr; cv.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round((w * h) / 13000);
+      dots = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3
+      }));
+    }
+    addEventListener('resize', resize);
+    addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
+    addEventListener('touchend', () => { mouse.x = mouse.y = -9999; });
+
+    function frame() {
+      ctx.clearRect(0, 0, w, h);
+      for (const d of dots) {
+        d.x += d.vx; d.y += d.vy;
+        if (d.x < 0 || d.x > w) d.vx *= -1;
+        if (d.y < 0 || d.y > h) d.vy *= -1;
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        ctx.fillRect(d.x - 1, d.y - 1, 2, 2);
+      }
+      ctx.lineWidth = 1;
+      for (let i = 0; i < dots.length; i++) {
+        const a = dots[i];
+        for (let j = i + 1; j < dots.length; j++) {
+          const b = dots[j], dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist < NODE_LINK) {
+            ctx.strokeStyle = 'rgba(255,255,255,' + (0.12 * (1 - dist / NODE_LINK)) + ')';
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+        const md = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+        if (md < LINK) {
+          ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * (1 - md / LINK)) + ')';
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    resize();
+    frame();
+  </script>
+</body>
+</html>
